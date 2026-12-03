@@ -2,6 +2,8 @@
 
 一个吉卜力像素风的 Git 仓库拉取与初始化小工具（Tauri 2 + React）。
 
+[**下载 Windows 版**](https://github.com/asdljl/git-assistant/releases/latest) · [**官网 / 说明页**](https://asdljl.github.io/git-assistant/) · [更新日志](https://github.com/asdljl/git-assistant/releases)
+
 给「经常要把同一个项目拉到不同机器、还得挨个配 user.name / user.email / 代理」的人用：填地址 → 选目录 → 拉取，然后在历史里给每个项目单独写入本地 Git 配置。
 
 ![拉取仓库](./docs/assets/screenshot-pull.png)
