@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Git Assistant · 像素风的 Git 拉取与初始化工具</title>
+<meta name="description" content="Git Assistant 是一个吉卜力像素风的桌面小工具：一键拉取仓库、按项目管理 Git 用户名邮箱与代理、写入 git config --local。Windows 桌面版免费下载。" />
+<meta property="og:title" content="Git Assistant · 像素风的 Git 拉取与初始化工具" />
+<meta property="og:description" content="填地址、选目录、点拉取，然后给每个项目单独配好 user.name / user.email / 代理。" />
+<meta property="og:image" content="assets/screenshot-pull.png" />
+<link rel="icon" type="image/png" href="assets/icon.png" />
+<link rel="preload" as="font" type="font/ttf" href="assets/zpix.ttf" crossorigin />
+<style>
+  @font-face{
+    font-family:"Zpix";
+    src:url("assets/zpix.ttf") format("truetype");
+    font-display:swap;
+  }
+  :root{
+    --paper:#f7f0df;
+    --paper-2:#efe3ca;
+    --paper-3:#e6d7b8;
+    --ink:#33422f;
+    --ink-soft:#5d6b53;
+    --moss:#5f8c51;
+    --leaf:#8fbf7a;
+    --sky:#9cc7d6;
+    --sun:#e9b44c;
+    --clay:#c4713f;
+    --wood:#8a6547;
+    --card:#fffaf0;
+    --danger:#b4462f;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Zpix","Segoe UI",system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(156,199,214,.28), transparent 42%),
+      radial-gradient(circle at 88% 0%, rgba(233,180,76,.22), transparent 40%),
+      var(--paper);
+    color:var(--ink);
+    font-size:14px;
+    line-height:1.9;
+    -webkit-font-smoothing:none;
+  }
+  a{color:inherit}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+
+  /* 抖动底纹，和桌面端一致 */
+  .dither{
+    background-image:
+      repeating-linear-gradient(0deg, rgba(51,66,47,.055) 0 2px, transparent 2px 4px),
+      repeating-linear-gradient(90deg, rgba(51,66,47,.055) 0 2px, transparent 2px 4px);
+  }
+  .frame{
+    background:var(--card);
+    border:2px solid var(--ink);
+    box-shadow:3px 3px 0 0 var(--ink);
+  }
+
+  /* ---------- 顶栏 ---------- */
+  header{
+    position:sticky;top:0;z-index:20;
+    background:var(--paper-2);
+    border-bottom:3px solid var(--ink);
+  }
+  .bar{display:flex;align-items:center;gap:10px;height:54px}
+  .logo{display:flex;align-items:center;gap:8px;font-size:14px;letter-spacing:.5px}
+  .logo img{width:26px;height:26px;image-rendering:pixelated;border:2px solid var(--ink)}
+  .logo small{font-size:12px;color:var(--ink-soft);letter-spacing:0}
+  nav{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  nav a{
+    font-size:12px;text-decoration:none;color:var(--ink-soft);
+    padding:3px 7px;border:2px solid transparent;
+  }
+  nav a:hover{color:var(--ink);border-color:rgba(51,66,47,.28);background:var(--card)}
+  .gh{
+    display:inline-flex;align-items:center;gap:5px;text-decoration:none;
+    font-size:12px;padding:4px 9px;border:2px solid var(--ink);
+    background:var(--card);box-shadow:2px 2px 0 0 var(--ink);
+  }
+  .gh:hover{background:var(--leaf)}
+
+  /* ---------- 按钮 ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border:2px solid var(--ink);text-decoration:none;cursor:pointer;
+    padding:9px 16px;font-size:12px;font-family:inherit;color:var(--ink);
+    background:var(--card);box-shadow:3px 3px 0 0 var(--ink);
+    transition:transform .04s linear, box-shadow .04s linear;
+  }
+  .btn:hover{transform:translate(1px,1px);box-shadow:2px 2px 0 0 var(--ink)}
+  .btn:active{transform:translate(3px,3px);box-shadow:0 0 0 0 var(--ink)}
+  .btn-primary{background:var(--moss);color:#fdfaf1;text-shadow:1px 1px 0 rgba(0,0,0,.25)}
+  .btn-primary:hover{background:#6a9a59}
+  .btn-sm{padding:5px 10px;font-size:12px;box-shadow:2px 2px 0 0 var(--ink)}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;padding:44px 0 34px;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:center}
+  .kicker{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;
+    border:2px solid var(--ink);background:rgba(143,191,122,.4);
+    padding:2px 8px;margin-bottom:14px;
+  }
+  h1{font-size:36px;line-height:1.45;margin:0 0 12px;letter-spacing:.5px}
+  h1 em{font-style:normal;color:var(--clay);border-bottom:3px dotted var(--clay)}
+  .lead{font-size:12px;line-height:2;color:var(--ink-soft);margin:0 0 20px;max-width:42em}
+  .cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .meta{margin-top:12px;font-size:12px;color:var(--ink-soft);display:flex;gap:14px;flex-wrap:wrap}
+  .meta b{color:var(--ink);font-weight:normal}
+  .shot{position:relative}
+  .shot img{display:block;width:100%;border:2px solid var(--ink);box-shadow:4px 4px 0 0 var(--ink);image-rendering:auto}
+  .shot .tag{
+    position:absolute;left:-8px;top:-12px;font-size:12px;
+    background:var(--sun);border:2px solid var(--ink);padding:1px 7px;
+    box-shadow:2px 2px 0 0 var(--ink);
+  }
+
+  /* ---------- 段落 ---------- */
+  section{padding:34px 0}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:18px}
+  .sec-head h2{font-size:24px;margin:0;letter-spacing:.5px}
+  .sec-head span{font-size:12px;color:var(--ink-soft)}
+  .sec-head::after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 11px);opacity:.35}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{padding:14px 14px 16px;background:var(--card);border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink)}
+  .card .ico{
+    width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+    border:2px solid var(--ink);background:var(--paper-2);margin-bottom:9px;
+  }
+  .card h3{font-size:14px;margin:0 0 5px}
+  .card p{margin:0;font-size:12px;line-height:1.85;color:var(--ink-soft)}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:s}
+  .step{padding:14px;border:2px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 0 var(--ink);position:relative}
+  .step::before{
+    counter-increment:s;content:"0" counter(s);
+    position:absolute;right:10px;top:6px;font-size:24px;color:rgba(51,66,47,.16);
+  }
+  .step h3{font-size:14px;margin:0 0 5px}
+  .step p{margin:0;font-size:12px;color:var(--ink-soft);line-height:1.85}
+
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .gallery figure{margin:0}
+  .gallery img{display:block;width:100%;border:2px solid var(--ink);box-shadow:3px 3px 0 0 var(--ink)}
+  .gallery figcaption{font-size:12px;color:var(--ink-soft);margin-top:7px}
+
+  .download{
+    position:relative;overflow:hidden;
+    border:2px solid var(--ink);box-shadow:4px 4px 0 0 var(--ink);
+    display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;
+    padding:24px 24px;background:
+      linear-gradient(180deg, rgba(156,199,214,.35), rgba(247,240,223,.9) 70%);
+  }
+  .download h2{margin:0 0 6px;font-size:24px}
+  .download p{margin:0;font-size:12px;color:var(--ink-soft)}
+  .dl-btns{display:flex;flex-direction:column;gap:8px;min-width:210px}
+  .dl-btns .btn{width:100%}
+  .req{margin-top:14px;font-size:12px;color:var(--ink-soft);display:flex;gap:16px;flex-wrap:wrap}
+  .req span::before{content:"◆ ";color:var(--moss)}
+
+  details{background:var(--card);border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink);margin-bottom:9px}
+  details summary{cursor:pointer;padding:9px 12px;font-size:14px;list-style:none;display:flex;align-items:center;gap:8px}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"＋";font-size:12px;color:var(--moss)}
+  details[open] summary::before{content:"－"}
+  details .body{padding:0 12px 11px 30px;font-size:12px;color:var(--ink-soft);line-height:1.9}
+  code{
+    font-family:ui-monospace,Consolas,monospace;font-size:12px;
+    background:var(--paper-2);border:1px solid rgba(51,66,47,.3);padding:0 4px;
+  }
+
+  footer{border-top:3px solid var(--ink);background:var(--paper-2);margin-top:30px;padding:18px 0 26px}
+  .foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft)}
+  .foot .sp{margin-left:auto}
+
+  @media (max-width:860px){
+    .hero-grid{grid-template-columns:1fr}
+    .cards,.steps{grid-template-columns:1fr 1fr}
+    .gallery{grid-template-columns:1fr}
+    .download{grid-template-columns:1fr}
+    .dl-btns{min-width:0}
+    h1{font-size:24px}
+  }
+  @media (max-width:560px){
+    .cards,.steps{grid-template-columns:1fr}
+    nav a:not(.gh){display:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <div class="logo">
+      <img src="assets/icon.png" alt="Git Assistant 图标" />
+      <span>Git Assistant</span>
+      <small>吉卜力像素版</small>
+    </div>
+    <nav>
+      <a href="#features">功能</a>
+      <a href="#shots">界面</a>
+      <a href="#start">上手</a>
+      <a href="#faq">常见问题</a>
+      <a class="gh" id="repo-link" href="#" target="_blank" rel="noreferrer">★ GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker">◆ Windows 桌面版 · 免费开源</div>
+      <h1>把仓库拉下来<br />顺手把 <em>Git 配置</em> 也配好</h1>
+      <p class="lead">
+        填地址 → 选目录 → 点拉取，剩下的交给它：实时进度、历史记录，还有每个项目独立的
+        <code>user.name</code> / <code>user.email</code> / 代理，一条命令写进
+        <code>git config --local</code>，带回读校验和失败回滚。
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" id="dl-primary" href="#" rel="noreferrer">
+          ↓ 下载 Windows 版
+        </a>
+        <a class="btn" id="dl-secondary" href="#" target="_blank" rel="noreferrer">
+          查看全部版本
+        </a>
+      </div>
+      <div class="meta">
+        <span>最新版本 <b id="ver">v0.1.0</b></span>
+        <span>安装包 <b id="size">—</b></span>
+        <span>需先安装 <b>Git</b></span>
+      </div>
+    </div>
+    <div class="shot">
+      <span class="tag">拉取 + 实时进度</span>
+      <img src="assets/screenshot-progress.png" alt="Git Assistant 拉取仓库界面，显示实时进度与终端日志" />
+    </div>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head"><h2>功能</h2><span>都是日常真会用到的</span></div>
+    <div class="cards">
+      <div class="card">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#33422f" stroke-width="2"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+        </div>
+        <h3>仓库拉取</h3>
+        <p>HTTPS / SSH / scp 语法都认。逐行解析 <code>--progress</code>，百分比、速率、原始日志一目了然，随时能取消。</p>
+      </div>
+      <div class="card">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#33422f" stroke-width="2"><rect x="3" y="4" width="18" height="6"/><rect x="3" y="14" width="18" height="6"/><path d="M7 7h.01M7 17h.01"/></svg>
+        </div>
+        <h3>代理下拉选择</h3>
+        <p>维护常用代理（HTTP / HTTPS / SOCKS5 / SOCKS5H），拉取时选一个即可。真走 <code>-c http.proxy</code>，SSH 仓库自动跳过。</p>
+      </div>
+      <div class="card">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#33422f" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+        <h3>Git 身份复用</h3>
+        <p>把常用的名字邮箱存成身份，可设默认。初始化时下拉选一下，不用每次手打，也不会把公司邮箱用到私人项目上。</p>
+      </div>
+      <div class="card">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#33422f" stroke-width="2"><path d="M14 3v4h4"/><path d="M18 7v14H6V3h8l4 4Z"/><path d="M9 12h6M9 16h6"/></svg>
+        </div>
+        <h3>只写本地配置</h3>
+        <p>只改目标仓库的 <code>.git/config</code>，绝不碰全局配置。写之前记下旧值，任一步失败自动回滚。</p>
+      </div>
+      <div class="card">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#33422f" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <h3>历史记录</h3>
+        <p>拉过的项目都在，能直接打开目录、看初始化状态、复制地址。重复拉同一个仓库会提前提醒你。</p>
+      </div>
+      <div class="card">
+        <div class="ico">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#33422f" stroke-width="2"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.3 9.4l6.1-.8L12 3Z"/></svg>
+        </div>
+        <h3>像素风 + 吉卜力</h3>
+        <p>没有系统标题栏，最小化 / 最大化 / 关闭全部自绘。奶油纸底、苔绿主色、硬边框实心投影，像素字体也不糊。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="shots">
+  <div class="wrap">
+    <div class="sec-head"><h2>界面</h2><span>无边框，全自绘</span></div>
+    <div class="gallery">
+      <figure>
+        <img src="assets/screenshot-pull.png" alt="拉取页：仓库地址、存放目录、网络代理与目标预览" />
+        <figcaption>拉取页 · 地址、目录、代理一处填完，实时显示最终落地路径</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/screenshot-progress.png" alt="终端面板显示 git clone 进度与完成状态" />
+        <figcaption>终端面板 · 保留 git 原始输出，进度与日志都在，出问题能直接看到原因</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <div class="sec-head"><h2>三步上手</h2><span>装完就能用</span></div>
+    <div class="steps">
+      <div class="step">
+        <h3>确认已装 Git</h3>
+        <p>程序启动会自己检测。没装的话只显示引导页，点一下去官网下载安装，装完重启本程序即可。</p>
+      </div>
+      <div class="step">
+        <h3>配好代理和身份</h3>
+        <p>在「代理配置」和「Git 身份」里存好常用项。这一步只用做一次，后面都是下拉选。</p>
+      </div>
+      <div class="step">
+        <h3>拉取并初始化</h3>
+        <p>填地址、选目录、点拉取。完成后到「历史记录」点初始化，选身份和代理，写入并回读校验。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="download dither">
+      <div>
+        <h2>下载 Git Assistant</h2>
+        <p id="dl-note">Windows 安装包 · 从 GitHub Releases 直接下载</p>
+        <div class="req">
+          <span>Windows 10 / 11</span>
+          <span>需要 Git</span>
+          <span>WebView2（Win11 自带）</span>
+          <span>约 3 MB</span>
+        </div>
+      </div>
+      <div class="dl-btns">
+        <a class="btn btn-primary" id="dl-primary-2" href="#" rel="noreferrer">↓ 下载 .exe 安装包</a>
+        <a class="btn" id="dl-releases" href="#" target="_blank" rel="noreferrer">浏览 Releases</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head"><h2>常见问题</h2><span>遇到的坑先看这里</span></div>
+
+    <details>
+      <summary>双击安装包提示缺少 WebView2？</summary>
+      <div class="body">Windows 11 自带 WebView2，一般不用管。Windows 10 如果缺失，安装程序会引导你去微软官网装 Evergreen Runtime，装完再运行一次安装包即可。</div>
+    </details>
+    <details>
+      <summary>为什么整个程序都在检测 Git？</summary>
+      <div class="body">因为所有拉取和初始化动作都直接调用系统 <code>git</code>，没有内嵌 Git 实现。这样你机器上的凭据管理器、SSH key、全局配置都能正常沿用，也不会出现「某处能用某处不能用」的分裂。</div>
+    </details>
+    <details>
+      <summary>初始化会改我的全局配置吗？</summary>
+      <div class="body">不会。只写目标仓库的 <code>git config --local</code>（user.name / user.email / http.proxy / https.proxy），写前记录旧值，写入后回读校验，任一步不一致就回滚已经写过的项。</div>
+    </details>
+    <details>
+      <summary>代理选了却没生效？</summary>
+      <div class="body">两种常见情况：一是仓库地址是 SSH 形式（<code>git@…</code>），SSH 不经过 http 代理，程序会自动忽略并在日志里说明；二是系统里存在 <code>NO_PROXY=*</code> 这类环境变量，程序在选中代理时会主动清掉这些变量，确保你显式选择的代理优先。</div>
+    </details>
+    <details>
+      <summary>会保存我的密码或 Token 吗？</summary>
+      <div class="body">不会。只保存代理地址、用户名、邮箱和仓库路径，落在 <code>%APPDATA%\com.gitassistant.desktop\</code>。私有仓库鉴权由系统 Git 凭据管理器负责。</div>
+    </details>
+    <details>
+      <summary>有没有 macOS / Linux 版？</summary>
+      <div class="body">目前只针对 Windows 打包和验证。代码是跨平台的（Tauri 2），想自己编可以 clone 仓库跑 <code>npm run tauri build</code>。</div>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <span>◆ Git Assistant</span>
+    <span>MIT License</span>
+    <span class="sp">
+      <a id="repo-link-2" href="#" target="_blank" rel="noreferrer">源码仓库</a>
+      ·
+      <a id="issues-link" href="#" target="_blank" rel="noreferrer">反馈问题</a>
+    </span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // 站点部署在 <user>.github.io/git-assistant/，据此推断仓库 owner，避免写死
+  var host = location.hostname;
+  var owner = /\.github\.io$/.test(host) ? host.split(".")[0] : "your-name";
+  var repo = "git-assistant";
+  var home = "https://github.com/" + owner + "/" + repo;
+  var releases = home + "/releases";
+  var latestPage = releases + "/latest";
+
+  function set(id, href) { var el = document.getElementById(id); if (el) el.href = href; }
+  set("repo-link", home);
+  set("repo-link-2", home);
+  set("issues-link", home + "/issues");
+  set("dl-releases", releases);
+  set("dl-secondary", latestPage);
+  set("dl-primary", latestPage);
+  set("dl-primary-2", latestPage);
+
+  function human(bytes) {
+    if (!bytes) return "—";
+    var mb = bytes / 1048576;
+    return mb >= 1 ? mb.toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
+  }
+
+  // 取最新 Release 的版本号与安装包直链，失败就保持跳转 releases/latest
+  fetch("https://api.github.com/repos/" + owner + "/" + repo + "/releases/latest")
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel) return;
+      if (rel.tag_name) document.getElementById("ver").textContent = rel.tag_name;
+      var assets = rel.assets || [];
+      var exe = assets.find(function (a) { return /\.exe$/i.test(a.name); });
+      if (exe) {
+        set("dl-primary", exe.browser_download_url);
+        set("dl-primary-2", exe.browser_download_url);
+        document.getElementById("size").textContent = human(exe.size);
+        document.getElementById("dl-note").textContent =
+          "Windows 安装包 " + exe.name + " · " + human(exe.size) + " · 直链下载";
+      }
+    })
+    .catch(function () { /* 离线或限流时静默降级 */ });
+})();
+</script>
+</body>
+</html>

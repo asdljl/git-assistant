@@ -1,0 +1,244 @@
+@import "tailwindcss";
+
+/* --------------------------------------------------------------------------
+   Zpix 中文像素字体（MIT）
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: "Zpix";
+  src: url("./assets/fonts/zpix.ttf") format("truetype");
+  font-display: swap;
+}
+
+/* --------------------------------------------------------------------------
+   吉卜力像素风调色板
+   -------------------------------------------------------------------------- */
+:root {
+  --paper: #f7f0df;
+  --paper-2: #efe3ca;
+  --paper-3: #e6d7b8;
+  --ink: #33422f;
+  --ink-soft: #5d6b53;
+  --moss: #5f8c51;
+  --leaf: #8fbf7a;
+  --sky: #9cc7d6;
+  --sun: #e9b44c;
+  --clay: #c4713f;
+  --wood: #8a6547;
+  --danger: #b4462f;
+
+  /* shadcn 语义变量映射 */
+  --radius: 0px;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: #fffaf0;
+  --card-foreground: var(--ink);
+  --popover: #fffaf0;
+  --popover-foreground: var(--ink);
+  --primary: var(--moss);
+  --primary-foreground: #fdfaf1;
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-2);
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--leaf);
+  --accent-foreground: #26331f;
+  --destructive: var(--danger);
+  --destructive-foreground: #fdfaf1;
+  --border: var(--ink);
+  --input: var(--ink);
+  --ring: var(--moss);
+}
+
+@theme inline {
+  --font-pixel: "Zpix", "Microsoft YaHei", ui-monospace, monospace;
+
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-moss: var(--moss);
+  --color-leaf: var(--leaf);
+  --color-sky: var(--sky);
+  --color-sun: var(--sun);
+  --color-clay: var(--clay);
+  --color-wood: var(--wood);
+  --color-danger: var(--danger);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+
+@layer base {
+  * {
+    border-color: var(--ink);
+    outline-color: color-mix(in srgb, var(--moss) 50%, transparent);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    /* 8px 棋盘格抖动底纹 */
+    background-image:
+      linear-gradient(
+        45deg,
+        color-mix(in srgb, var(--moss) 7%, transparent) 25%,
+        transparent 25%,
+        transparent 75%,
+        color-mix(in srgb, var(--moss) 7%, transparent) 75%
+      ),
+      linear-gradient(
+        45deg,
+        color-mix(in srgb, var(--moss) 7%, transparent) 25%,
+        transparent 25%,
+        transparent 75%,
+        color-mix(in srgb, var(--moss) 7%, transparent) 75%
+      );
+    background-size: 8px 8px;
+    background-position: 0 0, 4px 4px;
+    color: var(--ink);
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    line-height: 1.55;
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+    user-select: none;
+    cursor: default;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+    font-family: var(--font-pixel);
+  }
+
+  /* 像素风滚动条 */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--paper-2);
+    border-left: 2px solid var(--ink);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--moss);
+    border: 2px solid var(--ink);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--leaf);
+  }
+}
+
+@layer utilities {
+  /* 硬边框 + 实心投影（像素块感） */
+  .px-frame {
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--ink) 30%, transparent);
+    background-color: var(--card);
+  }
+
+  .px-frame-flat {
+    border: 2px solid var(--ink);
+    background-color: var(--card);
+  }
+
+  /* 内凹（输入框 / 凹槽） */
+  .px-inset {
+    border: 2px solid var(--ink);
+    box-shadow: inset 2px 2px 0 0 color-mix(in srgb, var(--ink) 22%, transparent);
+    background-color: #fffdf6;
+  }
+
+  .dither {
+    background-image:
+      linear-gradient(
+        45deg,
+        color-mix(in srgb, var(--ink) 9%, transparent) 25%,
+        transparent 25%,
+        transparent 75%,
+        color-mix(in srgb, var(--ink) 9%, transparent) 75%
+      ),
+      linear-gradient(
+        45deg,
+        color-mix(in srgb, var(--ink) 9%, transparent) 25%,
+        transparent 25%,
+        transparent 75%,
+        color-mix(in srgb, var(--ink) 9%, transparent) 75%
+      );
+    background-size: 6px 6px;
+    background-position: 0 0, 3px 3px;
+  }
+
+  .pixelated {
+    image-rendering: pixelated;
+  }
+
+  .px-title {
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    text-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+
+  .px-label {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  /* 像素跳动动画 */
+  @keyframes px-blink {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0.15;
+    }
+  }
+  .px-blink {
+    animation: px-blink 1s steps(1) infinite;
+  }
+
+  @keyframes px-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  .px-bob {
+    animation: px-bob 2.4s steps(4) infinite;
+  }
+}
